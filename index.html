@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grade Tracker - ระบบติดตามผลการเรียน</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            color: #333;
+            max-width: 800px;
+            margin: 40px auto;
+            padding: 20px;
+        }
+        .card {
+            background: #fff;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        h2 { text-align: center; color: #2c3e50; }
+        .form-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        input {
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            flex: 1;
+        }
+        button {
+            padding: 10px 20px;
+            background-color: #27ae60;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+        button:hover { background-color: #219150; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            padding: 12px;
+            text-align: center;
+            border-bottom: 1px solid #ddd;
+        }
+        th { background-color: #34495e; color: white; }
+        .summary {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #ecf0f1;
+            border-radius: 5px;
+            font-size: 1.2em;
+            text-align: right;
+        }
+        .text-left { text-align: left; }
+        .grade-f { color: #e74c3c; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h2>📊 ระบบคำนวณและติดตามผลการเรียน</h2>
+        
+        <!-- ฟอร์มรับข้อมูล -->
+        <div class="form-group">
+            <input type="text" id="subjectName" placeholder="ชื่อวิชา (เช่น Math 101)" required>
+            <input type="number" id="subjectCredits" placeholder="หน่วยกิต (เช่น 3)" min="1" step="0.5" required>
+            <input type="number" id="subjectScore" placeholder="คะแนนที่ได้ (0-100)" min="0" max="100" required>
+            <button onclick="addSubject()">เพิ่มวิชา</button>
+        </div>
+
+        <!-- ตารางแสดงผล -->
+        <table>
+            <thead>
+                <tr>
+                    <th class="text-left">ชื่อวิชา</th>
+                    <th>หน่วยกิต</th>
+                    <th>คะแนน</th>
+                    <th>เกรด</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody">
+                <!-- ข้อมูลจะถูกเพิ่มที่นี่ผ่าน JavaScript -->
+            </tbody>
+        </table>
+
+        <!-- สรุปผล -->
+        <div class="summary">
+            <strong>หน่วยกิตรวม: </strong> <span id="totalCredits">0</span> <br>
+            <strong>เกรดเฉลี่ย (GPA): </strong> <span id="gpaDisplay">0.00</span>
+        </div>
+    </div>
+
+    <script>
+        let subjects = [];
+
+        // ฟังก์ชันตัดเกรดและแปลงเป็นแต้ม
+        function calculateGrade(score) {
+            if (score >= 80) return { letter: 'A', point: 4.0 };
+            if (score >= 75) return { letter: 'B+', point: 3.5 };
+            if (score >= 70) return { letter: 'B', point: 3.0 };
+            if (score >= 65) return { letter: 'C+', point: 2.5 };
+            if (score >= 60) return { letter: 'C', point: 2.0 };
+            if (score >= 55) return { letter: 'D+', point: 1.5 };
+            if (score >= 50) return { letter: 'D', point: 1.0 };
+            return { letter: 'F', point: 0.0 };
+        }
+
+        // ฟังก์ชันเพิ่มวิชา
+        function addSubject() {
+            const name = document.getElementById('subjectName').value.trim();
+            const credits = parseFloat(document.getElementById('subjectCredits').value);
+            const score = parseFloat(document.getElementById('subjectScore').value);
+
+            // ตรวจสอบความถูกต้องของข้อมูล
+            if (!name || isNaN(credits) || isNaN(score) || score < 0 || score > 100 || credits <= 0) {
+                alert("กรุณากรอกข้อมูลให้ครบถ้วนและถูกต้อง (คะแนนต้องอยู่ระหว่าง 0-100)");
+                return;
+            }
+
+            const gradeInfo = calculateGrade(score);
+
+            subjects.push({
+                name: name,
+                credits: credits,
+                score: score,
+                gradeLetter: gradeInfo.letter,
+                gradePoint: gradeInfo.point
+            });
+
+            // ล้างช่องข้อมูลหลังจากกดเพิ่ม
+            document.getElementById('subjectName').value = '';
+            document.getElementById('subjectCredits').value = '';
+            document.getElementById('subjectScore').value = '';
+
+            updateUI();
+        }
+
+        // ฟังก์ชันอัปเดตตารางและคำนวณ GPA
+        function updateUI() {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = ''; // ล้างตารางเก่า
+
+            let sumCredits = 0;
+            let sumPoints = 0;
+
+            subjects.forEach(sub => {
+                // เพิ่มข้อมูลลงตาราง
+                const tr = document.createElement('tr');
+                const gradeClass = sub.gradeLetter === 'F' ? 'grade-f' : '';
+                
+                tr.innerHTML = `
+                    <td class="text-left">${sub.name}</td>
+                    <td>${sub.credits}</td>
+                    <td>${sub.score}</td>
+                    <td class="${gradeClass}">${sub.gradeLetter}</td>
+                `;
+                tbody.appendChild(tr);
+
+                // คำนวณผลรวม
+                sumCredits += sub.credits;
+                sumPoints += (sub.gradePoint * sub.credits);
+            });
+
+            // อัปเดตหน้าจอส่วนสรุป
+            document.getElementById('totalCredits').innerText = sumCredits.toFixed(1);
+            
+            const gpa = sumCredits > 0 ? (sumPoints / sumCredits) : 0;
+            document.getElementById('gpaDisplay').innerText = gpa.toFixed(2);
+        }
+    </script>
+</body>
+</html>
